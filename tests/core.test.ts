@@ -13,10 +13,16 @@ import { compare, matchFindings, validateCases } from '../src/evaluate.ts'
 import { addedLines, buildInput, compactInputForAgent, diffLines } from '../src/git.ts'
 import { review } from '../src/review.ts'
 import { checkRules } from '../src/rules.ts'
-import { DEFAULT_POLICY, validatePolicy } from '../src/settings.ts'
+import {
+  DEFAULT_POLICY,
+  readJson,
+  selectActiveHeuristics,
+  validatePolicy
+} from '../src/settings.ts'
 import { Store } from '../src/store.ts'
 import type { Case, Finding, Report, ReviewInput } from '../src/types.ts'
 import { parseFindings, verify } from '../src/verify.ts'
+import { buildPairedCasesFromFix } from '../scripts/harvest-oss.ts'
 
 const cli = resolve('src/cli.ts')
 const mock = resolve('examples/mock-agent.mjs')
@@ -628,3 +634,102 @@ test('eval supports category aliases, line tolerance, multi-trial runs, and dete
     /Invalid\/duplicate expected anchor/
   )
 })
+
+test('OSS base rules benchmark achieves 100% precision and recall across TS/Python/Go/Rust over legacy baseline', async () => {
+  const ossBaseCases = validateCases(readJson(resolve('benchmarks/oss-base-cases.json')))
+  const legacyBaseline = validatePolicy(readJson(resolve('examples/legacy-baseline-1.json')))
+
+  const devComparison = await compare(
+    ossBaseCases,
+    legacyBaseline,
+    DEFAULT_POLICY,
+    { provider: 'rules' },
+    'dev',
+    { lineTolerance: 0 }
+  )
+  assert.equal(devComparison.candidate.tp, 5)
+  assert.equal(devComparison.candidate.fp, 0)
+  assert.equal(devComparison.candidate.fn, 0)
+  assert.equal(devComparison.regression, false)
+  assert.equal(devComparison.improved, true)
+
+  const holdoutComparison = await compare(
+    ossBaseCases,
+    legacyBaseline,
+    DEFAULT_POLICY,
+    { provider: 'rules' },
+    'holdout',
+    { lineTolerance: 0 }
+  )
+  assert.equal(holdoutComparison.baseline.tp, 1)
+  assert.equal(holdoutComparison.baseline.fn, 5)
+  assert.equal(holdoutComparison.candidate.tp, 6)
+  assert.equal(holdoutComparison.candidate.fp, 0)
+  assert.equal(holdoutComparison.candidate.fn, 0)
+  assert.equal(holdoutComparison.regression, false)
+  assert.equal(holdoutComparison.eligibleForHumanPromotion, true)
+})
+
+test('Scoped Heuristics dynamically mount only ecosystem-matching rules without cross-language dilution', () => {
+  const semanticCases = validateCases(readJson(resolve('benchmarks/oss-semantic-cases.json')))
+  const byId = new Map(semanticCases.map((c) => [c.id, c]))
+
+  const honoActive = selectActiveHeuristics(
+    byId.get('hono-d245cab-src-utils-stream-ts-buggy')!.input,
+    DEFAULT_POLICY
+  ).map((h) => h.id)
+  assert.ok(honoActive.includes('late-subscriber-race'))
+  assert.ok(!honoActive.includes('go-http-body-and-loop-cancel'))
+  assert.ok(!honoActive.includes('rust-poll-unwind-and-lock-await'))
+
+  const vitestActive = selectActiveHeuristics(
+    byId.get('vitest-b2ffa06-kages-mocker-src-registry-ts-buggy')!.input,
+    DEFAULT_POLICY
+  ).map((h) => h.id)
+  assert.ok(vitestActive.includes('multi-index-desync'))
+
+  const httpxActive = selectActiveHeuristics(
+    byId.get('httpx-89599a9-httpx-config-py-buggy')!.input,
+    DEFAULT_POLICY
+  ).map((h) => h.id)
+  assert.ok(httpxActive.includes('early-return-bypasses-setup'))
+
+  const myceliumActive = selectActiveHeuristics(
+    byId.get('mycelium-871c0ec-v7-client-client-go-buggy')!.input,
+    DEFAULT_POLICY
+  ).map((h) => h.id)
+  assert.ok(myceliumActive.includes('go-http-body-and-loop-cancel'))
+  assert.ok(!myceliumActive.includes('js-ts-async-lifecycle'))
+
+  const tokioActive = selectActiveHeuristics(
+    byId.get('tokio-d527a07-eam-ext-timeout-repeating-rs-buggy')!.input,
+    DEFAULT_POLICY
+  ).map((h) => h.id)
+  assert.ok(tokioActive.includes('rust-poll-unwind-and-lock-await'))
+  assert.ok(!tokioActive.includes('python-task-and-context-lifetime'))
+})
+
+test('OSS harvester pairs pre-fix buggy snapshots with post-fix clean FP controls', () => {
+  const paired = buildPairedCasesFromFix({
+    idPrefix: 'demo-fix',
+    family: 'py-def-mutable',
+    split: 'dev',
+    path: 'pkg/util.py',
+    parentContent: 'def collect(items: list[str] = []):\n    items.append("x")\n    return items\n',
+    fixedContent:
+      'def collect(items: list[str] | None = None):\n    items = [] if items is None else list(items)\n    items.append("x")\n    return items\n',
+    patch:
+      '@@ -1,3 +1,4 @@\n-def collect(items: list[str] = []):\n+def collect(items: list[str] | None = None):\n+    items = [] if items is None else list(items)\n     items.append("x")\n     return items\n',
+    autoLabel: true
+  })
+
+  assert.equal(paired.length, 2)
+  validateCases(paired)
+  assert.equal(paired[0].id, 'demo-fix-buggy')
+  assert.equal(paired[0].expected.length, 1)
+  assert.equal(paired[0].expected[0].line, 1)
+  assert.equal(paired[1].id, 'demo-fix-fixed')
+  assert.equal(paired[1].expected.length, 0)
+  assert.equal(checkRules(paired[1].input, DEFAULT_POLICY).length, 0)
+})
+
