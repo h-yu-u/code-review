@@ -1,0 +1,103 @@
+[
+  {
+    "id": "dev-marker",
+    "split": "dev",
+    "family": "synthetic-marker",
+    "input": {
+      "base": null,
+      "head": "dev-marker",
+      "files": [
+        {
+          "path": "app.ts",
+          "before": "",
+          "after": "const x = \"DEMO_BUG\"\n",
+          "added": [
+            1
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "app.ts",
+        "line": 1,
+        "category": "demo-bug"
+      }
+    ]
+  },
+  {
+    "id": "dev-clean",
+    "split": "dev",
+    "family": "clean-1",
+    "input": {
+      "base": null,
+      "head": "dev-clean",
+      "files": [
+        {
+          "path": "app.ts",
+          "before": "",
+          "after": "const x = 1\n",
+          "added": [
+            1
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "holdout-conflict",
+    "split": "holdout",
+    "family": "conflict-2",
+    "input": {
+      "base": null,
+      "head": "holdout-conflict",
+      "files": [
+        {
+          "path": "app.ts",
+          "before": "",
+          "after": "const z=3\n<<<<<<< LEFT\nlet a=1\n=======\nlet a=2\n>>>>>>> RIGHT\n",
+          "added": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "app.ts",
+        "line": 2,
+        "category": "conflict-marker"
+      }
+    ]
+  },
+  {
+    "id": "holdout-clean",
+    "split": "holdout",
+    "family": "clean-2",
+    "input": {
+      "base": null,
+      "head": "holdout-clean",
+      "files": [
+        {
+          "path": "app.ts",
+          "before": "",
+          "after": "const str = \"=======\"\n",
+          "added": [
+            1
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  }
+]
