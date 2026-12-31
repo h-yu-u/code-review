@@ -1,0 +1,6 @@
+{
+  "agents": {
+    "reviewer": {"provider": "claude"},
+    "learner": {"provider": "codex"}
+  }
+}

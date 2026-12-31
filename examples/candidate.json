@@ -1,0 +1,5 @@
+{
+  "version": "example-candidate",
+  "instructions": ["Report only reachable introduced defects supported by exact source anchors."],
+  "rules": ["conflict-marker"]
+}
