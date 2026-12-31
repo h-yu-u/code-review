@@ -1,0 +1,411 @@
+[
+  {
+    "id": "hono-d245cab-src-utils-stream-ts-buggy",
+    "family": "ts-late-subscriber-race",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "hono-d245cab-src-utils-stream-ts-pre-fix",
+      "files": [
+        {
+          "path": "src/utils/stream.ts",
+          "before": null,
+          "after": "    try {\n      await body.pipeTo(this.writable, { preventClose: true, preventAbort: true })\n    } finally {\n      this.writer = this.writable.getWriter()\n    }\n  }\n\n  onAbort(listener: () => void | Promise<void>) {\n    this.abortSubscribers.push(listener)\n  }\n\n  /**\n   * Abort the stream.\n   * You can call this method when stream is aborted by external event.\n   */\n  abort() {\n    if (!this.aborted) {\n      this.aborted = true\n      this.abortSubscribers.forEach((subscriber) => {\n        try {\n          void Promise.resolve(subscriber()).catch(() => {})\n        } catch {\n          // Ignore synchronous listener errors.\n        }\n      })\n    }\n  }\n}\n",
+          "added": [
+            9,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/utils/stream.ts",
+        "line": 9,
+        "category": "race-condition"
+      }
+    ],
+    "provenance": {
+      "repo": "honojs/hono",
+      "sha": "d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "parentSha": "e7c3bdcefbfea48fe4e9266f6081640bee6c75d4",
+      "license": "MIT",
+      "message": "fix(stream): call onAbort() listeners added after an abort (#5821)",
+      "url": "https://github.com/honojs/hono/commit/d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "path": "src/utils/stream.ts"
+    }
+  },
+  {
+    "id": "hono-d245cab-src-utils-stream-ts-fixed",
+    "family": "ts-late-subscriber-race",
+    "split": "dev",
+    "input": {
+      "base": "hono-d245cab-src-utils-stream-ts-pre-fix",
+      "head": "hono-d245cab-src-utils-stream-ts-post-fix",
+      "files": [
+        {
+          "path": "src/utils/stream.ts",
+          "before": "    try {\n      await body.pipeTo(this.writable, { preventClose: true, preventAbort: true })\n    } finally {\n      this.writer = this.writable.getWriter()\n    }\n  }\n\n  onAbort(listener: () => void | Promise<void>) {\n    this.abortSubscribers.push(listener)\n  }\n\n  /**\n   * Abort the stream.\n   * You can call this method when stream is aborted by external event.\n   */\n  abort() {\n    if (!this.aborted) {\n      this.aborted = true\n      this.abortSubscribers.forEach((subscriber) => {\n        try {\n          void Promise.resolve(subscriber()).catch(() => {})\n        } catch {\n          // Ignore synchronous listener errors.\n        }\n      })\n    }\n  }\n}\n",
+          "after": "/**\n * @module\n * Stream utility.\n */\n\nconst callListener = (listener: () => void | Promise<void>): void => {\n  try {\n    void Promise.resolve(listener()).catch(() => {})\n  } catch {\n    // Ignore synchronous listener errors.\n  }\n}\n\nexport class StreamingApi {\n  private writer: WritableStreamDefaultWriter<Uint8Array>\n  private encoder: TextEncoder\n  private writable: WritableStream\n  private abortSubscribers: (() => void | Promise<void>)[] = []\n  responseReadable: ReadableStream\n  /**\n   * Whether the stream has been aborted.\n   */\n  aborted: boolean = false\n  /**\n   * Whether the stream has been closed normally.\n   */\n  closed: boolean = false\n\n  constructor(writable: WritableStream, _readable: ReadableStream) {\n    this.writable = writable\n    this.writer = writable.getWriter()\n    this.encoder = new TextEncoder()\n\n    const reader = _readable.getReader()\n\n    // in case the user disconnects, let the reader know to cancel\n    // this in-turn results in responseReadable being closed\n    // and writeSSE method no longer blocks indefinitely\n    this.abortSubscribers.push(async () => {\n      await reader.cancel()\n    })\n\n    this.responseReadable = new ReadableStream({\n      async pull(controller) {\n        const { done, value } = await reader.read()\n        done ? controller.close() : controller.enqueue(value)\n      },\n      cancel: () => {\n        if (!this.closed) {\n          this.abort()\n        }\n      },\n    })\n  }\n\n  async write(input: Uint8Array | string): Promise<StreamingApi> {\n    try {\n      if (typeof input === 'string') {\n        input = this.encoder.encode(input)\n      }\n      await this.writer.write(input)\n    } catch {\n      // Do nothing. If you want to handle errors, create a stream by yourself.\n    }\n    return this\n  }\n\n  async writeln(input: string): Promise<StreamingApi> {\n    await this.write(input + '\\n')\n    return this\n  }\n\n  sleep(ms: number): Promise<unknown> {\n    return new Promise((res) => setTimeout(res, ms))\n  }\n\n  async close() {\n    this.closed = true\n    try {\n      await this.writer.close()\n    } catch {\n      // Do nothing. If you want to handle errors, create a stream by yourself.\n    }\n  }\n\n  async pipe(body: ReadableStream) {\n    this.writer.releaseLock()\n    try {\n      await body.pipeTo(this.writable, { preventClose: true, preventAbort: true })\n    } finally {\n      this.writer = this.writable.getWriter()\n    }\n  }\n\n  onAbort(listener: () => void | Promise<void>) {\n    if (this.aborted) {\n      callListener(listener)\n    } else {\n      this.abortSubscribers.push(listener)\n    }\n  }\n\n  /**\n   * Abort the stream.\n   * You can call this method when stream is aborted by external event.\n   */\n  abort() {\n    if (!this.aborted) {\n      this.aborted = true\n      this.abortSubscribers.forEach(callListener)\n    }\n  }\n}\n",
+          "added": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            96,
+            97,
+            98,
+            99,
+            100,
+            110
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "honojs/hono",
+      "sha": "d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "parentSha": "e7c3bdcefbfea48fe4e9266f6081640bee6c75d4",
+      "license": "MIT",
+      "message": "fix(stream): call onAbort() listeners added after an abort (#5821)",
+      "url": "https://github.com/honojs/hono/commit/d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "path": "src/utils/stream.ts"
+    }
+  },
+  {
+    "id": "vitest-b2ffa06-kages-mocker-src-registry-ts-buggy",
+    "family": "ts-multi-index-desync",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "vitest-b2ffa06-kages-mocker-src-registry-ts-pre-fix",
+      "files": [
+        {
+          "path": "packages/mocker/src/registry.ts",
+          "before": null,
+          "after": "      this.add(mock)\n      return mock\n    } else {\n      throw new Error(`[vitest] Unknown mock type: ${type}`)\n    }\n  }\n\n  public delete(id: string): void {\n    this.registryByUrl.delete(id)\n  }\n\n  public deleteById(id: string): void {\n    this.registryById.delete(id)\n  }\n\n  public get(id: string): MockedModule | undefined {\n    return this.registryByUrl.get(id)\n  }\n\n  public getById(id: string): MockedModule | undefined {\n    return this.registryById.get(id)\n",
+          "added": [
+            9,
+            13
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "packages/mocker/src/registry.ts",
+        "line": 9,
+        "endLine": 13,
+        "category": "correctness"
+      }
+    ],
+    "provenance": {
+      "repo": "vitest-dev/vitest",
+      "sha": "b2ffa06679839126ba9860e0fce6762917f275c1",
+      "parentSha": "9f35383ff7e870de2d4cf94aa076780e3f2294e0",
+      "license": "MIT",
+      "message": "fix(mocker): evict mocks from both url and id maps (#12436)",
+      "url": "https://github.com/vitest-dev/vitest/commit/b2ffa06679839126ba9860e0fce6762917f275c1",
+      "path": "packages/mocker/src/registry.ts"
+    }
+  },
+  {
+    "id": "vitest-b2ffa06-kages-mocker-src-registry-ts-fixed",
+    "family": "ts-multi-index-desync",
+    "split": "holdout",
+    "input": {
+      "base": "vitest-b2ffa06-kages-mocker-src-registry-ts-pre-fix",
+      "head": "vitest-b2ffa06-kages-mocker-src-registry-ts-post-fix",
+      "files": [
+        {
+          "path": "packages/mocker/src/registry.ts",
+          "before": "      this.add(mock)\n      return mock\n    } else {\n      throw new Error(`[vitest] Unknown mock type: ${type}`)\n    }\n  }\n\n  public delete(id: string): void {\n    this.registryByUrl.delete(id)\n  }\n\n  public deleteById(id: string): void {\n    this.registryById.delete(id)\n  }\n\n  public get(id: string): MockedModule | undefined {\n    return this.registryByUrl.get(id)\n  }\n\n  public getById(id: string): MockedModule | undefined {\n    return this.registryById.get(id)\n",
+          "after": "export class MockerRegistry {\n  private readonly registryByUrl: Map<string, MockedModule> = new Map()\n  private readonly registryById: Map<string, MockedModule> = new Map()\n\n  clear(): void {\n    for (const mock of this.registryByUrl.values()) {\n      if (mock.type === 'manual') {\n        mock.cache = undefined\n      }\n    }\n    this.registryByUrl.clear()\n    this.registryById.clear()\n  }\n\n  keys(): IterableIterator<string> {\n    return this.registryByUrl.keys()\n  }\n\n  get size(): number {\n    return this.registryByUrl.size\n  }\n\n  add(mock: MockedModule): void {\n    this.registryByUrl.set(mock.url, mock)\n    this.registryById.set(mock.id, mock)\n  }\n\n  public register(json: MockedModuleSerialized): MockedModule\n  public register(\n    type: 'redirect',\n    raw: string,\n    id: string,\n    url: string,\n    redirect: string,\n  ): RedirectedModule\n  public register(\n    type: 'manual',\n    raw: string,\n    id: string,\n    url: string,\n    factory: () => any,\n  ): ManualMockedModule\n  public register(type: 'automock', raw: string, id: string, url: string): AutomockedModule\n  public register(type: 'autospy', id: string, raw: string, url: string): AutospiedModule\n  public register(\n    typeOrEvent: MockedModuleType | MockedModuleSerialized,\n    raw?: string,\n    id?: string,\n    url?: string,\n    factoryOrRedirect?: string | (() => any),\n  ): MockedModule {\n    const type = typeof typeOrEvent === 'object' ? typeOrEvent.type : typeOrEvent\n\n    if (typeof typeOrEvent === 'object') {\n      const event = typeOrEvent\n      if (\n        event instanceof AutomockedModule ||\n        event instanceof AutospiedModule ||\n        event instanceof ManualMockedModule ||\n        event instanceof RedirectedModule\n      ) {\n        throw new TypeError(\n          `[vitest] Cannot register a mock that is already defined. ` +\n            `Expected a JSON representation from \\`MockedModule.toJSON\\`, instead got \"${event.type}\". ` +\n            `Use \"registry.add()\" to update a mock instead.`,\n        )\n      }\n      if (event.type === 'automock') {\n        const module = AutomockedModule.fromJSON(event)\n        this.add(module)\n        return module\n      } else if (event.type === 'autospy') {\n        const module = AutospiedModule.fromJSON(event)\n        this.add(module)\n        return module\n      } else if (event.type === 'redirect') {\n        const module = RedirectedModule.fromJSON(event)\n        this.add(module)\n        return module\n      } else if (event.type === 'manual') {\n        throw new Error(\n          `Cannot set serialized manual mock. Define a factory function manually with \\`ManualMockedModule.fromJSON()\\`.`,\n        )\n      } else {\n        throw new Error(`Unknown mock type: ${(event as any).type}`)\n      }\n    }\n\n    if (typeof raw !== 'string') {\n      throw new TypeError('[vitest] Mocks require a raw string.')\n    }\n\n    if (typeof url !== 'string') {\n      throw new TypeError('[vitest] Mocks require a url string.')\n    }\n\n    if (typeof id !== 'string') {\n      throw new TypeError('[vitest] Mocks require an id string.')\n    }\n\n    if (type === 'manual') {\n      if (typeof factoryOrRedirect !== 'function') {\n        throw new TypeError('[vitest] Manual mocks require a factory function.')\n      }\n      const mock = new ManualMockedModule(raw, id, url, factoryOrRedirect)\n      this.add(mock)\n      return mock\n    } else if (type === 'automock' || type === 'autospy') {\n      const mock =\n        type === 'automock' ? new AutomockedModule(raw, id, url) : new AutospiedModule(raw, id, url)\n      this.add(mock)\n      return mock\n    } else if (type === 'redirect') {\n      if (typeof factoryOrRedirect !== 'string') {\n        throw new TypeError('[vitest] Redirect mocks require a redirect string.')\n      }\n      const mock = new RedirectedModule(raw, id, url, factoryOrRedirect)\n      this.add(mock)\n      return mock\n    } else {\n      throw new Error(`[vitest] Unknown mock type: ${type}`)\n    }\n  }\n\n  public delete(id: string): void {\n    const mock = this.registryByUrl.get(id)\n    if (mock) {\n      this.registryByUrl.delete(id)\n      this.registryById.delete(mock.id)\n      if (mock.type === 'manual') {\n        mock.cache = undefined\n      }\n    }\n  }\n\n  public deleteById(id: string): void {\n    const mock = this.registryById.get(id)\n    if (mock) {\n      this.registryById.delete(id)\n      this.registryByUrl.delete(mock.url)\n      if (mock.type === 'manual') {\n        mock.cache = undefined\n      }\n    }\n  }\n\n  public get(id: string): MockedModule | undefined {\n    return this.registryByUrl.get(id)\n  }\n\n  public getById(id: string): MockedModule | undefined {\n    return this.registryById.get(id)\n",
+          "added": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "vitest-dev/vitest",
+      "sha": "b2ffa06679839126ba9860e0fce6762917f275c1",
+      "parentSha": "9f35383ff7e870de2d4cf94aa076780e3f2294e0",
+      "license": "MIT",
+      "message": "fix(mocker): evict mocks from both url and id maps (#12436)",
+      "url": "https://github.com/vitest-dev/vitest/commit/b2ffa06679839126ba9860e0fce6762917f275c1",
+      "path": "packages/mocker/src/registry.ts"
+    }
+  },
+  {
+    "id": "httpx-89599a9-httpx-config-py-buggy",
+    "family": "py-early-return-bypasses-setup",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "httpx-89599a9-httpx-config-py-pre-fix",
+      "files": [
+        {
+          "path": "httpx/_config.py",
+          "before": null,
+          "after": "\n    import certifi\n\n    if verify is True:\n        if trust_env and os.environ.get(\"SSL_CERT_FILE\"):  # pragma: nocover\n            ctx = ssl.create_default_context(cafile=os.environ[\"SSL_CERT_FILE\"])\n        elif trust_env and os.environ.get(\"SSL_CERT_DIR\"):  # pragma: nocover\n            ctx = ssl.create_default_context(capath=os.environ[\"SSL_CERT_DIR\"])\n        else:\n            # Default case...\n            ctx = ssl.create_default_context(cafile=certifi.where())\n    elif verify is False:\n        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n        ssl_context.check_hostname = False\n        ssl_context.verify_mode = ssl.CERT_NONE\n        return ssl_context\n    elif isinstance(verify, str):  # pragma: nocover\n        message = (\n            \"`verify=<str>` is deprecated. \"\n            \"Use `verify=ssl.create_default_context(cafile=...)` \"\n            \"or `verify=ssl.create_default_context(capath=...)` instead.\"\n        )\n        warnings.warn(message, DeprecationWarning)\n        if os.path.isdir(verify):\n            return ssl.create_default_context(capath=verify)\n        return ssl.create_default_context(cafile=verify)\n    else:\n        ctx = verify\n",
+          "added": [
+            13,
+            14,
+            15,
+            16
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "httpx/_config.py",
+        "line": 13,
+        "endLine": 16,
+        "category": "correctness"
+      }
+    ],
+    "provenance": {
+      "repo": "encode/httpx",
+      "sha": "89599a9541af14bcf906fc4ed58ccbdf403802ba",
+      "parentSha": "8ecb86f0d74ffc52d4663214fae9526bee89358d",
+      "license": "BSD-3-Clause",
+      "message": "Fix `verify=False`, `cert=...` case. (#3442)",
+      "url": "https://github.com/encode/httpx/commit/89599a9541af14bcf906fc4ed58ccbdf403802ba",
+      "path": "httpx/_config.py"
+    }
+  },
+  {
+    "id": "httpx-89599a9-httpx-config-py-fixed",
+    "family": "py-early-return-bypasses-setup",
+    "split": "dev",
+    "input": {
+      "base": "httpx-89599a9-httpx-config-py-pre-fix",
+      "head": "httpx-89599a9-httpx-config-py-post-fix",
+      "files": [
+        {
+          "path": "httpx/_config.py",
+          "before": "\n    import certifi\n\n    if verify is True:\n        if trust_env and os.environ.get(\"SSL_CERT_FILE\"):  # pragma: nocover\n            ctx = ssl.create_default_context(cafile=os.environ[\"SSL_CERT_FILE\"])\n        elif trust_env and os.environ.get(\"SSL_CERT_DIR\"):  # pragma: nocover\n            ctx = ssl.create_default_context(capath=os.environ[\"SSL_CERT_DIR\"])\n        else:\n            # Default case...\n            ctx = ssl.create_default_context(cafile=certifi.where())\n    elif verify is False:\n        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n        ssl_context.check_hostname = False\n        ssl_context.verify_mode = ssl.CERT_NONE\n        return ssl_context\n    elif isinstance(verify, str):  # pragma: nocover\n        message = (\n            \"`verify=<str>` is deprecated. \"\n            \"Use `verify=ssl.create_default_context(cafile=...)` \"\n            \"or `verify=ssl.create_default_context(capath=...)` instead.\"\n        )\n        warnings.warn(message, DeprecationWarning)\n        if os.path.isdir(verify):\n            return ssl.create_default_context(capath=verify)\n        return ssl.create_default_context(cafile=verify)\n    else:\n        ctx = verify\n",
+          "after": "\n    import certifi\n\n    if verify is True:\n        if trust_env and os.environ.get(\"SSL_CERT_FILE\"):  # pragma: nocover\n            ctx = ssl.create_default_context(cafile=os.environ[\"SSL_CERT_FILE\"])\n        elif trust_env and os.environ.get(\"SSL_CERT_DIR\"):  # pragma: nocover\n            ctx = ssl.create_default_context(capath=os.environ[\"SSL_CERT_DIR\"])\n        else:\n            # Default case...\n            ctx = ssl.create_default_context(cafile=certifi.where())\n    elif verify is False:\n        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n        ctx.check_hostname = False\n        ctx.verify_mode = ssl.CERT_NONE\n    elif isinstance(verify, str):  # pragma: nocover\n        message = (\n            \"`verify=<str>` is deprecated. \"\n            \"Use `verify=ssl.create_default_context(cafile=...)` \"\n            \"or `verify=ssl.create_default_context(capath=...)` instead.\"\n        )\n        warnings.warn(message, DeprecationWarning)\n        if os.path.isdir(verify):\n            return ssl.create_default_context(capath=verify)\n        return ssl.create_default_context(cafile=verify)\n    else:\n        ctx = verify\n",
+          "added": [
+            13,
+            14,
+            15
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "encode/httpx",
+      "sha": "89599a9541af14bcf906fc4ed58ccbdf403802ba",
+      "parentSha": "8ecb86f0d74ffc52d4663214fae9526bee89358d",
+      "license": "BSD-3-Clause",
+      "message": "Fix `verify=False`, `cert=...` case. (#3442)",
+      "url": "https://github.com/encode/httpx/commit/89599a9541af14bcf906fc4ed58ccbdf403802ba",
+      "path": "httpx/_config.py"
+    }
+  },
+  {
+    "id": "mycelium-871c0ec-v7-client-client-go-buggy",
+    "family": "go-loop-context-cancel",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "mycelium-871c0ec-v7-client-client-go-pre-fix",
+      "files": [
+        {
+          "path": "v7/client/client.go",
+          "before": null,
+          "after": "\treturn nil\n}\n\n// exchange gives each attempt its own progress watch. Only replay-safe\n// requests are resent after an ambiguous failure. A 429 is a refusal and\n// can be retried even for writes.\nfunc (c *Client) exchange(ctx context.Context, r request, read func(*http.Response) error) error {\n\trecovery := ctx\n\tvar cancel context.CancelFunc\n\tdefer func() {\n\t\tif cancel != nil {\n\t\t\tcancel()\n\t\t}\n\t}()\n\tdelay := c.period\n\tvar last error\n\tfor {\n\t\terr := c.recoveryAttempt(ctx, recovery, r, read)\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t\tif ctx.Err() != nil {\n\t\t\treturn ctx.Err()\n\t\t}\n\t\tif recovery.Err() != nil {\n\t\t\treturn retryExhausted(r, c.retryWindow, last)\n\t\t}\n\t\tvar api *contract.APIError\n\t\tvar retryAfter time.Duration\n\t\tif errors.As(err, &api) {\n\t\t\tretryAfter = api.RetryAfter\n\t\t}\n\t\trateLimited := api != nil && api.Status == http.StatusTooManyRequests\n\t\tif !rateLimited && (!r.replay || !queueUnavailable(err)) {\n\t\t\treturn err\n\t\t}\n\t\tif !rateLimited && cancel == nil {\n\t\t\trecovery, cancel = context.WithTimeout(ctx, c.retryWindow)\n\t\t\tc.retryMu.Lock()\n\t\t\tfmt.Fprintln(c.retryOutput, \"myce: queue appears to be restarting; retrying\")\n\t\t\tc.retryMu.Unlock()\n\t\t}\n\t\tpause := max(delay, retryAfter)\n\t\tif rateLimited {\n\t\t\tpause = max(c.period, retryAfter)\n",
+          "added": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            37
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "v7/client/client.go",
+        "line": 9,
+        "endLine": 37,
+        "category": "resource-lifetime"
+      }
+    ],
+    "provenance": {
+      "repo": "1kuna/mycelium",
+      "sha": "871c0ecc3bf8aaa8fcffbc5400537d6447f365b3",
+      "parentSha": "3a991aec8eb29375fa332b3fb75db62dbf82041c",
+      "license": "MIT",
+      "message": "Merge pull request #3094 from 1kuna/t3/client-vet-lostcancel",
+      "url": "https://github.com/1kuna/mycelium/commit/871c0ecc3bf8aaa8fcffbc5400537d6447f365b3",
+      "path": "v7/client/client.go"
+    }
+  },
+  {
+    "id": "mycelium-871c0ec-v7-client-client-go-fixed",
+    "family": "go-loop-context-cancel",
+    "split": "holdout",
+    "input": {
+      "base": "mycelium-871c0ec-v7-client-client-go-pre-fix",
+      "head": "mycelium-871c0ec-v7-client-client-go-post-fix",
+      "files": [
+        {
+          "path": "v7/client/client.go",
+          "before": "\treturn nil\n}\n\n// exchange gives each attempt its own progress watch. Only replay-safe\n// requests are resent after an ambiguous failure. A 429 is a refusal and\n// can be retried even for writes.\nfunc (c *Client) exchange(ctx context.Context, r request, read func(*http.Response) error) error {\n\trecovery := ctx\n\tvar cancel context.CancelFunc\n\tdefer func() {\n\t\tif cancel != nil {\n\t\t\tcancel()\n\t\t}\n\t}()\n\tdelay := c.period\n\tvar last error\n\tfor {\n\t\terr := c.recoveryAttempt(ctx, recovery, r, read)\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t\tif ctx.Err() != nil {\n\t\t\treturn ctx.Err()\n\t\t}\n\t\tif recovery.Err() != nil {\n\t\t\treturn retryExhausted(r, c.retryWindow, last)\n\t\t}\n\t\tvar api *contract.APIError\n\t\tvar retryAfter time.Duration\n\t\tif errors.As(err, &api) {\n\t\t\tretryAfter = api.RetryAfter\n\t\t}\n\t\trateLimited := api != nil && api.Status == http.StatusTooManyRequests\n\t\tif !rateLimited && (!r.replay || !queueUnavailable(err)) {\n\t\t\treturn err\n\t\t}\n\t\tif !rateLimited && cancel == nil {\n\t\t\trecovery, cancel = context.WithTimeout(ctx, c.retryWindow)\n\t\t\tc.retryMu.Lock()\n\t\t\tfmt.Fprintln(c.retryOutput, \"myce: queue appears to be restarting; retrying\")\n\t\t\tc.retryMu.Unlock()\n\t\t}\n\t\tpause := max(delay, retryAfter)\n\t\tif rateLimited {\n\t\t\tpause = max(c.period, retryAfter)\n",
+          "after": "\t\tvar retryAfter time.Duration\n\t\tif errors.As(err, &api) {\n\t\t\tretryAfter = api.RetryAfter\n\t\t}\n\t\trateLimited := api != nil && api.Status == http.StatusTooManyRequests\n\t\tif !rateLimited && (!r.replay || !queueUnavailable(err)) {\n\t\t\treturn err\n\t\t}\n\t\tif !rateLimited && recovery == ctx {\n\t\t\tvar cancel context.CancelFunc\n\t\t\trecovery, cancel = context.WithTimeout(ctx, c.retryWindow)\n\t\t\tdefer cancel() // runs once: recovery differs from ctx afterwards\n\t\t\tc.retryMu.Lock()\n\t\t\tfmt.Fprintln(c.retryOutput, \"myce: queue appears to be restarting; retrying\")\n\t\t\tc.retryMu.Unlock()\n\t\t}\n\t\tpause := max(delay, retryAfter)\n\t\tif rateLimited {\n\t\t\tpause = max(c.period, retryAfter)\n\t\t} else {\n",
+          "added": [
+            9,
+            10,
+            12
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "1kuna/mycelium",
+      "sha": "871c0ecc3bf8aaa8fcffbc5400537d6447f365b3",
+      "parentSha": "3a991aec8eb29375fa332b3fb75db62dbf82041c",
+      "license": "MIT",
+      "message": "Merge pull request #3094 from 1kuna/t3/client-vet-lostcancel",
+      "url": "https://github.com/1kuna/mycelium/commit/871c0ecc3bf8aaa8fcffbc5400537d6447f365b3",
+      "path": "v7/client/client.go"
+    }
+  },
+  {
+    "id": "tokio-d527a07-eam-ext-timeout-repeating-rs-buggy",
+    "family": "rs-stream-timeout-cleanup",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "tokio-d527a07-eam-ext-timeout-repeating-rs-pre-fix",
+      "files": [
+        {
+          "path": "tokio-stream/src/stream_ext/timeout_repeating.rs",
+          "before": null,
+          "after": "use pin_project_lite::pin_project;\n\npin_project! {\n    /// Stream returned by the [`timeout_repeating`](super::StreamExt::timeout_repeating) method.\n    #[must_use = \"streams do nothing unless polled\"]\n    #[derive(Debug)]\n    pub struct TimeoutRepeating<S> {\n        #[pin]\n        stream: Fuse<S>,\n        #[pin]\n        interval: Interval,\n    }\n}\n\nimpl<S: Stream> TimeoutRepeating<S> {\n    pub(super) fn new(stream: S, interval: Interval) -> Self {\n        TimeoutRepeating {\n            stream: Fuse::new(stream),\n            interval,\n        }\n    }\n}\n\nimpl<S: Stream> Stream for TimeoutRepeating<S> {\n    type Item = Result<S::Item, Elapsed>;\n\n    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {\n        let mut me = self.project();\n\n        match me.stream.poll_next(cx) {\n            Poll::Ready(v) => {\n                if v.is_some() {\n                    me.interval.reset();\n                }\n                return Poll::Ready(v.map(Ok));\n            }\n            Poll::Pending => {}\n        };\n\n        ready!(me.interval.poll_tick(cx));\n        Poll::Ready(Some(Err(Elapsed::new())))\n    }\n\n    fn size_hint(&self) -> (usize, Option<usize>) {\n        let (lower, _) = self.stream.size_hint();\n\n        // The timeout stream may insert an error an infinite number of times.\n        (lower, None)\n    }\n}\n",
+          "added": [
+            11,
+            19,
+            31,
+            32,
+            33,
+            34,
+            35,
+            38,
+            40
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "tokio-stream/src/stream_ext/timeout_repeating.rs",
+        "line": 31,
+        "endLine": 35,
+        "category": "resource-lifetime"
+      }
+    ],
+    "provenance": {
+      "repo": "tokio-rs/tokio",
+      "sha": "d527a07a3d81400de0cb88b3692bc311849c9879",
+      "parentSha": "5223c5396fdd8a143e8c78a9db5e02335b36d1f5",
+      "license": "MIT",
+      "message": "stream: cancel timeout when the stream ends (#8891)",
+      "url": "https://github.com/tokio-rs/tokio/commit/d527a07a3d81400de0cb88b3692bc311849c9879",
+      "path": "tokio-stream/src/stream_ext/timeout_repeating.rs"
+    }
+  },
+  {
+    "id": "tokio-d527a07-eam-ext-timeout-repeating-rs-fixed",
+    "family": "rs-stream-timeout-cleanup",
+    "split": "holdout",
+    "input": {
+      "base": "tokio-d527a07-eam-ext-timeout-repeating-rs-pre-fix",
+      "head": "tokio-d527a07-eam-ext-timeout-repeating-rs-post-fix",
+      "files": [
+        {
+          "path": "tokio-stream/src/stream_ext/timeout_repeating.rs",
+          "before": "use pin_project_lite::pin_project;\n\npin_project! {\n    /// Stream returned by the [`timeout_repeating`](super::StreamExt::timeout_repeating) method.\n    #[must_use = \"streams do nothing unless polled\"]\n    #[derive(Debug)]\n    pub struct TimeoutRepeating<S> {\n        #[pin]\n        stream: Fuse<S>,\n        #[pin]\n        interval: Interval,\n    }\n}\n\nimpl<S: Stream> TimeoutRepeating<S> {\n    pub(super) fn new(stream: S, interval: Interval) -> Self {\n        TimeoutRepeating {\n            stream: Fuse::new(stream),\n            interval,\n        }\n    }\n}\n\nimpl<S: Stream> Stream for TimeoutRepeating<S> {\n    type Item = Result<S::Item, Elapsed>;\n\n    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {\n        let mut me = self.project();\n\n        match me.stream.poll_next(cx) {\n            Poll::Ready(v) => {\n                if v.is_some() {\n                    me.interval.reset();\n                }\n                return Poll::Ready(v.map(Ok));\n            }\n            Poll::Pending => {}\n        };\n\n        ready!(me.interval.poll_tick(cx));\n        Poll::Ready(Some(Err(Elapsed::new())))\n    }\n\n    fn size_hint(&self) -> (usize, Option<usize>) {\n        let (lower, _) = self.stream.size_hint();\n\n        // The timeout stream may insert an error an infinite number of times.\n        (lower, None)\n    }\n}\n",
+          "after": "use pin_project_lite::pin_project;\n\npin_project! {\n    /// Stream returned by the [`timeout_repeating`](super::StreamExt::timeout_repeating) method.\n    #[must_use = \"streams do nothing unless polled\"]\n    #[derive(Debug)]\n    pub struct TimeoutRepeating<S> {\n        #[pin]\n        stream: Fuse<S>,\n        #[pin]\n        interval: Option<Interval>,\n    }\n}\n\nimpl<S: Stream> TimeoutRepeating<S> {\n    pub(super) fn new(stream: S, interval: Interval) -> Self {\n        TimeoutRepeating {\n            stream: Fuse::new(stream),\n            interval: Some(interval),\n        }\n    }\n}\n\nimpl<S: Stream> Stream for TimeoutRepeating<S> {\n    type Item = Result<S::Item, Elapsed>;\n\n    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {\n        let mut me = self.project();\n        let Some(mut interval) = me.interval.as_mut().as_pin_mut() else {\n            return Poll::Ready(None);\n        };\n\n        match me.stream.poll_next(cx) {\n            Poll::Ready(Some(item)) => {\n                interval.reset();\n                return Poll::Ready(Some(Ok(item)));\n            }\n            Poll::Ready(None) => {\n                me.interval.set(None);\n                return Poll::Ready(None);\n            }\n            Poll::Pending => {}\n        }\n\n        ready!(interval.poll_tick(cx));\n        Poll::Ready(Some(Err(Elapsed::new())))\n    }\n\n    fn size_hint(&self) -> (usize, Option<usize>) {\n        let (lower, _) = self.stream.size_hint();\n\n        // The timeout stream may insert an error an infinite number of times.\n        (lower, None)\n    }\n}\n",
+          "added": [
+            11,
+            19,
+            29,
+            30,
+            31,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            43,
+            45
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "tokio-rs/tokio",
+      "sha": "d527a07a3d81400de0cb88b3692bc311849c9879",
+      "parentSha": "5223c5396fdd8a143e8c78a9db5e02335b36d1f5",
+      "license": "MIT",
+      "message": "stream: cancel timeout when the stream ends (#8891)",
+      "url": "https://github.com/tokio-rs/tokio/commit/d527a07a3d81400de0cb88b3692bc311849c9879",
+      "path": "tokio-stream/src/stream_ext/timeout_repeating.rs"
+    }
+  }
+]

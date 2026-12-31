@@ -39,10 +39,22 @@ export type ReviewInput = {
   skipped: SkippedFile[]
 }
 
+export type ScopedHeuristic = {
+  id: string
+  appliesTo: {
+    extensions?: string[]
+    keywords?: string[]
+  }
+  category: string
+  instruction: string
+  source?: string
+}
+
 export type Policy = {
   version: string
   instructions: string[]
   rules: string[]
+  heuristics?: ScopedHeuristic[]
 }
 
 export type Provider = 'codex' | 'claude' | 'opencode' | 'custom' | 'rules'

@@ -170,6 +170,18 @@ export type CompactAgentFile = {
 
 const LOCKFILE_PATH =
   /(^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|Gemfile\.lock|composer\.lock)$/
+const SECONDARY_DATA_PATH =
+  /(?:^|\/)(?:benchmarks?|fixtures?|testdata|examples?|__fixtures__)(?:\/|$)|\.(?:md|mdx|txt|rst)$/i
+
+function pathPriority(path: string): number {
+  if (LOCKFILE_PATH.test(path)) {
+    return 2
+  }
+  if (SECONDARY_DATA_PATH.test(path)) {
+    return 1
+  }
+  return 0
+}
 
 export function compactFileForAgent(file: ChangedFile): CompactAgentFile {
   const status: CompactAgentFile['status'] =
@@ -241,7 +253,7 @@ export function buildInput(repo: string, ref = 'HEAD', baseRef?: string): Review
   const paths = rawPaths
     .split('\0')
     .filter(Boolean)
-    .sort((a, b) => Number(LOCKFILE_PATH.test(a)) - Number(LOCKFILE_PATH.test(b)))
+    .sort((a, b) => pathPriority(a) - pathPriority(b))
 
   const files: ReviewInput['files'] = []
   const skipped: ReviewInput['skipped'] = []

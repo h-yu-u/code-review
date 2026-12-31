@@ -1,0 +1,616 @@
+[
+  {
+    "id": "cypress-5bf15f9-ess-e2e-session-errors-cy-js-buggy",
+    "family": "js-async-promise-executor",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "cypress-5bf15f9-ess-e2e-session-errors-cy-js-pre-fix",
+      "files": [
+        {
+          "path": "system-tests/projects/session-and-origin-e2e-specs/cypress/e2e/session/errors.cy.js",
+          "before": null,
+          "after": "    cy.session(sessionId, setup, { validate })\n  }\n})\n\nit('validate - rejects with false', () => {\n  function validate () {\n    count += 1\n\n    return new Promise(async (resolve, reject) => {\n      if (testData?.restoreSessionWithValidationFailure) {\n        if (\n          // create session for first command run\n          count === 1\n          // recreated session is successful\n          || (testData?.successfullyRecreatedSession && count === 3)\n        ) {\n          return resolve()\n",
+          "added": [
+            9
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "system-tests/projects/session-and-origin-e2e-specs/cypress/e2e/session/errors.cy.js",
+        "line": 9,
+        "category": "error-handling"
+      }
+    ],
+    "provenance": {
+      "repo": "cypress-io/cypress",
+      "sha": "5bf15f9cbe3611cb22197bce4610680fe9713834",
+      "parentSha": "b692a4d889b54f368bf1dfa8c724e00d39f80a47",
+      "license": "MIT",
+      "message": "chore: drop unneeded async from promise executor in session errors fixture (#35790)",
+      "url": "https://github.com/cypress-io/cypress/commit/5bf15f9cbe3611cb22197bce4610680fe9713834",
+      "path": "system-tests/projects/session-and-origin-e2e-specs/cypress/e2e/session/errors.cy.js"
+    }
+  },
+  {
+    "id": "cypress-5bf15f9-ess-e2e-session-errors-cy-js-fixed",
+    "family": "js-async-promise-executor",
+    "split": "dev",
+    "input": {
+      "base": "cypress-5bf15f9-ess-e2e-session-errors-cy-js-pre-fix",
+      "head": "cypress-5bf15f9-ess-e2e-session-errors-cy-js-post-fix",
+      "files": [
+        {
+          "path": "system-tests/projects/session-and-origin-e2e-specs/cypress/e2e/session/errors.cy.js",
+          "before": "    cy.session(sessionId, setup, { validate })\n  }\n})\n\nit('validate - rejects with false', () => {\n  function validate () {\n    count += 1\n\n    return new Promise(async (resolve, reject) => {\n      if (testData?.restoreSessionWithValidationFailure) {\n        if (\n          // create session for first command run\n          count === 1\n          // recreated session is successful\n          || (testData?.successfullyRecreatedSession && count === 3)\n        ) {\n          return resolve()\n",
+          "after": "    cy.session(sessionId, setup, { validate })\n  }\n})\n\nit('validate - rejects with false', () => {\n  function validate () {\n    count += 1\n\n    return new Promise((resolve, reject) => {\n      if (testData?.restoreSessionWithValidationFailure) {\n        if (\n          // create session for first command run\n          count === 1\n          // recreated session is successful\n          || (testData?.successfullyRecreatedSession && count === 3)\n        ) {\n          return resolve()\n",
+          "added": [
+            9
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "cypress-io/cypress",
+      "sha": "5bf15f9cbe3611cb22197bce4610680fe9713834",
+      "parentSha": "b692a4d889b54f368bf1dfa8c724e00d39f80a47",
+      "license": "MIT",
+      "message": "chore: drop unneeded async from promise executor in session errors fixture (#35790)",
+      "url": "https://github.com/cypress-io/cypress/commit/5bf15f9cbe3611cb22197bce4610680fe9713834",
+      "path": "system-tests/projects/session-and-origin-e2e-specs/cypress/e2e/session/errors.cy.js"
+    }
+  },
+  {
+    "id": "pyzx-f85673e-pyzx-extract-py-buggy",
+    "family": "py-mutable-default-dict",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "pyzx-f85673e-pyzx-extract-py-pre-fix",
+      "files": [
+        {
+          "path": "pyzx/extract.py",
+          "before": null,
+          "after": "    right = list(set(range(c)).difference(target.keys()))\n    for i in range(len(left)):\n        target[right[i]] = left[i]\n    return target\n\ndef _find_targets(\n        conn: Dict[int,Set[int]],\n        connr: Dict[int,Set[int]],\n        target:Dict[int,int]={}\n        ) -> Optional[Dict[int,int]]:\n    \"\"\"Helper function for :func:`column_optimal_swap`.\n    Recursively makes a choice for a permutation that places additional ones on the diagonal.\n    Backtracks when it gets stuck in an unfavorable configuration.\"\"\"\n    target = target.copy()\n    r = len(conn)\n    c = len(connr)\n\n    claimedcols = set(target.keys())\n    claimedrows = set(target.values())\n\n    while True:\n        min_index = -1\n",
+          "added": [
+            9,
+            14
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "pyzx/extract.py",
+        "line": 9,
+        "category": "correctness"
+      }
+    ],
+    "provenance": {
+      "repo": "zxcalc/pyzx",
+      "sha": "f85673e45d92c484f5ab888d4729b496870baeea",
+      "parentSha": "ee42ffe2dddef9c7381005121f46caf4adad2b14",
+      "license": "Apache-2.0",
+      "message": "Merge pull request #528 from pmitos/codex/fix-mutable-defaults",
+      "url": "https://github.com/zxcalc/pyzx/commit/f85673e45d92c484f5ab888d4729b496870baeea",
+      "path": "pyzx/extract.py"
+    }
+  },
+  {
+    "id": "pyzx-f85673e-pyzx-extract-py-fixed",
+    "family": "py-mutable-default-dict",
+    "split": "dev",
+    "input": {
+      "base": "pyzx-f85673e-pyzx-extract-py-pre-fix",
+      "head": "pyzx-f85673e-pyzx-extract-py-post-fix",
+      "files": [
+        {
+          "path": "pyzx/extract.py",
+          "before": "    right = list(set(range(c)).difference(target.keys()))\n    for i in range(len(left)):\n        target[right[i]] = left[i]\n    return target\n\ndef _find_targets(\n        conn: Dict[int,Set[int]],\n        connr: Dict[int,Set[int]],\n        target:Dict[int,int]={}\n        ) -> Optional[Dict[int,int]]:\n    \"\"\"Helper function for :func:`column_optimal_swap`.\n    Recursively makes a choice for a permutation that places additional ones on the diagonal.\n    Backtracks when it gets stuck in an unfavorable configuration.\"\"\"\n    target = target.copy()\n    r = len(conn)\n    c = len(connr)\n\n    claimedcols = set(target.keys())\n    claimedrows = set(target.values())\n\n    while True:\n        min_index = -1\n",
+          "after": "    right = list(set(range(c)).difference(target.keys()))\n    for i in range(len(left)):\n        target[right[i]] = left[i]\n    return target\n\ndef _find_targets(\n        conn: Dict[int,Set[int]],\n        connr: Dict[int,Set[int]],\n        target:Optional[Dict[int,int]]=None\n        ) -> Optional[Dict[int,int]]:\n    \"\"\"Helper function for :func:`column_optimal_swap`.\n    Recursively makes a choice for a permutation that places additional ones on the diagonal.\n    Backtracks when it gets stuck in an unfavorable configuration.\"\"\"\n    target = {} if target is None else target.copy()\n    r = len(conn)\n    c = len(connr)\n\n    claimedcols = set(target.keys())\n    claimedrows = set(target.values())\n\n    while True:\n        min_index = -1\n",
+          "added": [
+            9,
+            14
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "zxcalc/pyzx",
+      "sha": "f85673e45d92c484f5ab888d4729b496870baeea",
+      "parentSha": "ee42ffe2dddef9c7381005121f46caf4adad2b14",
+      "license": "Apache-2.0",
+      "message": "Merge pull request #528 from pmitos/codex/fix-mutable-defaults",
+      "url": "https://github.com/zxcalc/pyzx/commit/f85673e45d92c484f5ab888d4729b496870baeea",
+      "path": "pyzx/extract.py"
+    }
+  },
+  {
+    "id": "pyzx-f85673e-pyzx-linalg-py-buggy",
+    "family": "py-mutable-default-list",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "pyzx-f85673e-pyzx-linalg-py-pre-fix",
+      "files": [
+        {
+          "path": "pyzx/linalg.py",
+          "before": null,
+          "after": "    \n    def permute_rows(self, p: List[int]) -> None:\n        \"\"\"Permute the rows of the matrix according to the permutation p.\"\"\"\n        self.data = [self.data[i] for i in p]\n    def permute_cols(self, p: List[int]) -> None:\n        \"\"\"Permute the columns of the matrix according to the permutation p.\"\"\"\n        self.data = [[self.data[i][j] for j in p] for i in range(self.rows())]\n    \n    def gauss(self, full_reduce:bool=False, x:Any=None, y:Any=None, blocksize:int=6, pivot_cols:List[int]=[]) -> int:\n        \"\"\"Compute the echelon form. Returns the number of non-zero rows in the result, i.e.\n        the rank of the matrix.\n\n        The parameter 'full_reduce' determines whether to compute the full row-reduced form,\n        useful e.g. for matrix inversion and CNOT circuit synthesis.\n\n        The parameter 'blocksize' gives the size of the blocks in a block matrix for\n        performing Patel/Markov/Hayes optimization, see:\n\n        K. Patel, I. Markov, J. Hayes. Optimal Synthesis of Linear Reversible\n        Circuits. QIC 2008\n\n        If blocksize is given as self.cols(), then\n        this is equivalent to just eliminating duplicate rows before doing normal\n        Gaussian elimination.\n\n        Contains two convenience parameters for saving the primitive row operations. Suppose\n        the row-reduced form of m is computed as:\n\n        g * m = m'\n\n        Then, x --> g * x and y --> y * g^-1.\n\n        Note x and y need not be matrices. x can be any object that implements the method\n        row_add(), and y any object that implements col_add().\n        \"\"\"\n\n        rows = self.rows()\n        cols = self.cols()\n        #pivot_cols = []\n        pivot_row = 0\n        for sec in range(math.ceil(cols / blocksize)):\n            i0 = sec * blocksize\n            i1 = min(cols, (sec+1) * blocksize)\n\n            # search for duplicate chunks of 'blocksize' bits and eliminate them\n            chunks: Dict[Tuple[Z2,...],int] = dict()\n            for r in range(pivot_row, rows):\n",
+          "added": [
+            9,
+            39
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "pyzx/linalg.py",
+        "line": 9,
+        "category": "correctness"
+      }
+    ],
+    "provenance": {
+      "repo": "zxcalc/pyzx",
+      "sha": "f85673e45d92c484f5ab888d4729b496870baeea",
+      "parentSha": "ee42ffe2dddef9c7381005121f46caf4adad2b14",
+      "license": "Apache-2.0",
+      "message": "Merge pull request #528 from pmitos/codex/fix-mutable-defaults",
+      "url": "https://github.com/zxcalc/pyzx/commit/f85673e45d92c484f5ab888d4729b496870baeea",
+      "path": "pyzx/linalg.py"
+    }
+  },
+  {
+    "id": "pyzx-f85673e-pyzx-linalg-py-fixed",
+    "family": "py-mutable-default-list",
+    "split": "holdout",
+    "input": {
+      "base": "pyzx-f85673e-pyzx-linalg-py-pre-fix",
+      "head": "pyzx-f85673e-pyzx-linalg-py-post-fix",
+      "files": [
+        {
+          "path": "pyzx/linalg.py",
+          "before": "    \n    def permute_rows(self, p: List[int]) -> None:\n        \"\"\"Permute the rows of the matrix according to the permutation p.\"\"\"\n        self.data = [self.data[i] for i in p]\n    def permute_cols(self, p: List[int]) -> None:\n        \"\"\"Permute the columns of the matrix according to the permutation p.\"\"\"\n        self.data = [[self.data[i][j] for j in p] for i in range(self.rows())]\n    \n    def gauss(self, full_reduce:bool=False, x:Any=None, y:Any=None, blocksize:int=6, pivot_cols:List[int]=[]) -> int:\n        \"\"\"Compute the echelon form. Returns the number of non-zero rows in the result, i.e.\n        the rank of the matrix.\n\n        The parameter 'full_reduce' determines whether to compute the full row-reduced form,\n        useful e.g. for matrix inversion and CNOT circuit synthesis.\n\n        The parameter 'blocksize' gives the size of the blocks in a block matrix for\n        performing Patel/Markov/Hayes optimization, see:\n\n        K. Patel, I. Markov, J. Hayes. Optimal Synthesis of Linear Reversible\n        Circuits. QIC 2008\n\n        If blocksize is given as self.cols(), then\n        this is equivalent to just eliminating duplicate rows before doing normal\n        Gaussian elimination.\n\n        Contains two convenience parameters for saving the primitive row operations. Suppose\n        the row-reduced form of m is computed as:\n\n        g * m = m'\n\n        Then, x --> g * x and y --> y * g^-1.\n\n        Note x and y need not be matrices. x can be any object that implements the method\n        row_add(), and y any object that implements col_add().\n        \"\"\"\n\n        rows = self.rows()\n        cols = self.cols()\n        #pivot_cols = []\n        pivot_row = 0\n        for sec in range(math.ceil(cols / blocksize)):\n            i0 = sec * blocksize\n            i1 = min(cols, (sec+1) * blocksize)\n\n            # search for duplicate chunks of 'blocksize' bits and eliminate them\n            chunks: Dict[Tuple[Z2,...],int] = dict()\n            for r in range(pivot_row, rows):\n",
+          "after": "    \n    def permute_rows(self, p: List[int]) -> None:\n        \"\"\"Permute the rows of the matrix according to the permutation p.\"\"\"\n        self.data = [self.data[i] for i in p]\n    def permute_cols(self, p: List[int]) -> None:\n        \"\"\"Permute the columns of the matrix according to the permutation p.\"\"\"\n        self.data = [[self.data[i][j] for j in p] for i in range(self.rows())]\n    \n    def gauss(self, full_reduce:bool=False, x:Any=None, y:Any=None, blocksize:int=6, pivot_cols:Optional[List[int]]=None) -> int:\n        \"\"\"Compute the echelon form. Returns the number of non-zero rows in the result, i.e.\n        the rank of the matrix.\n\n        The parameter 'full_reduce' determines whether to compute the full row-reduced form,\n        useful e.g. for matrix inversion and CNOT circuit synthesis.\n\n        The parameter 'blocksize' gives the size of the blocks in a block matrix for\n        performing Patel/Markov/Hayes optimization, see:\n\n        K. Patel, I. Markov, J. Hayes. Optimal Synthesis of Linear Reversible\n        Circuits. QIC 2008\n\n        If blocksize is given as self.cols(), then\n        this is equivalent to just eliminating duplicate rows before doing normal\n        Gaussian elimination.\n\n        Contains two convenience parameters for saving the primitive row operations. Suppose\n        the row-reduced form of m is computed as:\n\n        g * m = m'\n\n        Then, x --> g * x and y --> y * g^-1.\n\n        Note x and y need not be matrices. x can be any object that implements the method\n        row_add(), and y any object that implements col_add().\n        \"\"\"\n\n        if pivot_cols is None:\n            pivot_cols = []\n\n        rows = self.rows()\n        cols = self.cols()\n        pivot_row = 0\n        for sec in range(math.ceil(cols / blocksize)):\n            i0 = sec * blocksize\n            i1 = min(cols, (sec+1) * blocksize)\n\n            # search for duplicate chunks of 'blocksize' bits and eliminate them\n",
+          "added": [
+            9,
+            37,
+            38,
+            39
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [],
+    "provenance": {
+      "repo": "zxcalc/pyzx",
+      "sha": "f85673e45d92c484f5ab888d4729b496870baeea",
+      "parentSha": "ee42ffe2dddef9c7381005121f46caf4adad2b14",
+      "license": "Apache-2.0",
+      "message": "Merge pull request #528 from pmitos/codex/fix-mutable-defaults",
+      "url": "https://github.com/zxcalc/pyzx/commit/f85673e45d92c484f5ab888d4729b496870baeea",
+      "path": "pyzx/linalg.py"
+    }
+  },
+  {
+    "id": "ts-test-focus-only-buggy",
+    "family": "ts-test-focus-only",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "ts-test-focus-only-pre",
+      "files": [
+        {
+          "path": "src/config/env.spec.ts",
+          "before": null,
+          "after": "import { describe, it, expect } from \"vitest\"\n\ndescribe(\"envSchema\", () => {\n  it.only(\"rejects an invalid WEB_ORIGIN\", () => {\n    expect(false).toBe(false)\n  })\n})\n",
+          "added": [
+            4
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/config/env.spec.ts",
+        "line": 4,
+        "category": "test-hygiene"
+      }
+    ]
+  },
+  {
+    "id": "ts-test-focus-only-clean",
+    "family": "ts-test-focus-only",
+    "split": "dev",
+    "input": {
+      "base": "ts-test-focus-only-pre",
+      "head": "ts-test-focus-only-post",
+      "files": [
+        {
+          "path": "src/config/env.spec.ts",
+          "before": null,
+          "after": "import { describe, it, expect } from \"vitest\"\n// Ensure RuleTester forwarding property assignment and comments do not false-positive:\nconst runner = { itOnly: it.only, note: \"it.only(\" }\ndescribe(\"envSchema\", () => {\n  it(\"rejects an invalid WEB_ORIGIN\", () => {\n    expect(Boolean(runner)).toBe(true)\n  })\n})\n",
+          "added": [
+            2,
+            3,
+            5
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "go-lost-cancel-buggy",
+    "family": "go-lost-cancel",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "go-lost-cancel-pre",
+      "files": [
+        {
+          "path": "client/fetcher.go",
+          "before": null,
+          "after": "package client\n\nimport (\n\t\"context\"\n\t\"time\"\n)\n\nfunc Fetch(parent context.Context) error {\n\tctx, _ := context.WithTimeout(parent, 3*time.Second)\n\t_ = ctx\n\treturn nil\n}\n",
+          "added": [
+            9
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "client/fetcher.go",
+        "line": 9,
+        "category": "resource-lifetime"
+      }
+    ]
+  },
+  {
+    "id": "go-lost-cancel-clean",
+    "family": "go-lost-cancel",
+    "split": "dev",
+    "input": {
+      "base": "go-lost-cancel-pre",
+      "head": "go-lost-cancel-post",
+      "files": [
+        {
+          "path": "client/fetcher.go",
+          "before": null,
+          "after": "package client\n\nimport (\n\t\"context\"\n\t\"time\"\n)\n\nfunc Fetch(parent context.Context) error {\n\tctx, cancel := context.WithTimeout(parent, 3*time.Second)\n\tdefer cancel()\n\t_ = ctx\n\treturn nil\n}\n",
+          "added": [
+            9,
+            10
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "rs-nan-equality-buggy",
+    "family": "ieee-nan-equality",
+    "split": "dev",
+    "input": {
+      "base": null,
+      "head": "rs-nan-equality-pre",
+      "files": [
+        {
+          "path": "src/metrics.rs",
+          "before": null,
+          "after": "pub fn is_invalid_score(score: f64) -> bool {\n    score == f64::NAN\n}\n",
+          "added": [
+            2
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/metrics.rs",
+        "line": 2,
+        "category": "correctness"
+      }
+    ]
+  },
+  {
+    "id": "rs-nan-equality-clean",
+    "family": "ieee-nan-equality",
+    "split": "dev",
+    "input": {
+      "base": "rs-nan-equality-pre",
+      "head": "rs-nan-equality-post",
+      "files": [
+        {
+          "path": "src/metrics.rs",
+          "before": null,
+          "after": "pub fn is_invalid_score(score: f64) -> bool {\n    // Replaces broken `score == f64::NAN` check:\n    let _msg = \"score == f64::NAN\";\n    score.is_nan()\n}\n",
+          "added": [
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "py-bare-except-pass-buggy",
+    "family": "py-bare-except-pass",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "py-bare-except-pre",
+      "files": [
+        {
+          "path": "worker/runner.py",
+          "before": null,
+          "after": "def poll_once(queue):\n    try:\n        return queue.pop()\n    except:\n        pass\n",
+          "added": [
+            4,
+            5
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "worker/runner.py",
+        "line": 4,
+        "category": "error-handling"
+      }
+    ]
+  },
+  {
+    "id": "py-bare-except-pass-clean",
+    "family": "py-bare-except-pass",
+    "split": "holdout",
+    "input": {
+      "base": "py-bare-except-pre",
+      "head": "py-bare-except-post",
+      "files": [
+        {
+          "path": "worker/runner.py",
+          "before": null,
+          "after": "def poll_once(queue, _memo={}):\n    try:\n        return queue.pop()\n    except IndexError:\n        pass\n",
+          "added": [
+            1,
+            4,
+            5
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "ts-debugger-leftover-buggy",
+    "family": "prod-debugger-leftover",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "ts-debugger-pre",
+      "files": [
+        {
+          "path": "src/auth/session.ts",
+          "before": null,
+          "after": "export function verifyToken(token: string): boolean {\n  debugger;\n  return token.length > 10\n}\n",
+          "added": [
+            2
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/auth/session.ts",
+        "line": 2,
+        "category": "debug-leftover"
+      }
+    ]
+  },
+  {
+    "id": "ts-debugger-leftover-clean",
+    "family": "prod-debugger-leftover",
+    "split": "holdout",
+    "input": {
+      "base": "ts-debugger-pre",
+      "head": "ts-debugger-post",
+      "files": [
+        {
+          "path": "src/auth/session.ts",
+          "before": null,
+          "after": "export function verifyToken(token: string): boolean {\n  // debugger;\n  const tag = \"debugger\"\n  return token.length > 10 && tag !== \"\"\n}\n",
+          "added": [
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "ts-hardcoded-token-buggy",
+    "family": "hardcoded-credential",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "ts-secret-pre",
+      "files": [
+        {
+          "path": "src/integrations/gh.ts",
+          "before": null,
+          "after": "const DEFAULT_TOKEN = \"ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8\"\nexport const authHeader = () => `Bearer ${DEFAULT_TOKEN}`\n",
+          "added": [
+            1
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/integrations/gh.ts",
+        "line": 1,
+        "category": "secret-exposure"
+      }
+    ]
+  },
+  {
+    "id": "ts-hardcoded-token-clean",
+    "family": "hardcoded-credential",
+    "split": "holdout",
+    "input": {
+      "base": "ts-secret-pre",
+      "head": "ts-secret-post",
+      "files": [
+        {
+          "path": "src/integrations/gh.ts",
+          "before": null,
+          "after": "const DOC_AWS_ID = \"AKIAIOSFODNN7EXAMPLE\"\nconst DEFAULT_TOKEN = process.env.GITHUB_TOKEN ?? \"\"\nexport const authHeader = () => `Bearer ${DEFAULT_TOKEN || DOC_AWS_ID}`\n",
+          "added": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "rs-underscore-lock-buggy",
+    "family": "rs-underscore-lock",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "rs-lock-pre",
+      "files": [
+        {
+          "path": "src/state.rs",
+          "before": null,
+          "after": "use std::sync::Mutex;\n\npub fn increment(counter: &Mutex<u64>, out: &mut u64) {\n    let _ = counter.lock().unwrap();\n    *out += 1;\n}\n",
+          "added": [
+            4
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/state.rs",
+        "line": 4,
+        "category": "race-condition"
+      }
+    ],
+    "provenance": {
+      "repo": "rust-lang/miri",
+      "sha": "9d1c73478cc482d6b739a0538df91262b5e402ff",
+      "parentSha": "0b7c871d42affa8ac96bf0608661f72aa2c2eb2b",
+      "license": "Apache-2.0",
+      "message": "Rollup merge of #164414 - theemathas:let_underscore_drop_guard",
+      "url": "https://github.com/rust-lang/miri/commit/9d1c73478cc482d6b739a0538df91262b5e402ff",
+      "path": "src/state.rs"
+    }
+  },
+  {
+    "id": "rs-underscore-lock-clean",
+    "family": "rs-underscore-lock",
+    "split": "holdout",
+    "input": {
+      "base": "rs-lock-pre",
+      "head": "rs-lock-post",
+      "files": [
+        {
+          "path": "src/state.rs",
+          "before": null,
+          "after": "use std::sync::Mutex;\n\npub fn increment(counter: &Mutex<u64>, out: &mut u64) {\n    let _guard = counter.lock().unwrap();\n    *out += 1;\n}\n",
+          "added": [
+            4
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  },
+  {
+    "id": "merge-conflict-marker-buggy",
+    "family": "git-conflict-marker",
+    "split": "holdout",
+    "input": {
+      "base": null,
+      "head": "conflict-pre",
+      "files": [
+        {
+          "path": "src/config.ts",
+          "before": null,
+          "after": "export const port = 3000\n<<<<<<< HEAD\nexport const host = \"127.0.0.1\"\n=======\nexport const host = \"0.0.0.0\"\n>>>>>>> main\n",
+          "added": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": [
+      {
+        "path": "src/config.ts",
+        "line": 2,
+        "category": "conflict-marker"
+      }
+    ]
+  },
+  {
+    "id": "merge-conflict-marker-clean",
+    "family": "git-conflict-marker",
+    "split": "holdout",
+    "input": {
+      "base": "conflict-pre",
+      "head": "conflict-post",
+      "files": [
+        {
+          "path": "src/config.ts",
+          "before": null,
+          "after": "export const divider = \"=======\"\nexport const host = \"127.0.0.1\"\n",
+          "added": [
+            1,
+            2
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    "expected": []
+  }
+]
